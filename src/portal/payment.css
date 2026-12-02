@@ -1,0 +1,15 @@
+/* Wompi checkout and the return page. Text stays at 14 px or more, as in the rest of the portal. */
+.vp-wompi-form .vp-wompi-text{font-size:15px;line-height:1.6;color:#2d4a57;margin:0}
+.vp-result-page{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;gap:28px;padding:40px 16px 64px;background:#f4f2ea}
+.vp-result-logo{display:inline-flex;min-height:44px;align-items:center}
+.vp-result-logo img{height:40px;width:auto}
+.vp-payment-result{width:100%;margin:0}
+.vp-payment-success.vp-payment-result h1{font-size:33px;letter-spacing:-1px;line-height:1.2;font-weight:500;margin:0}
+.vp-payment-success.vp-payment-result p{font-size:15px;line-height:1.7}
+.vp-payment-success.vp-payment-result .vp-small-note{font-size:14px}
+.vp-result-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.vp-payment-receipt{width:100%;max-width:440px;margin:0;display:grid;gap:0;border-top:1px solid #11374a1f}
+.vp-payment-receipt>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #11374a1f;font-size:15px}
+.vp-payment-receipt dt{color:#4e6369;text-align:left}
+.vp-payment-receipt dd{margin:0;font-weight:550;text-align:right;overflow-wrap:anywhere}
+@media(max-width:580px){.vp-payment-success.vp-payment-result h1{font-size:27px}.vp-payment-receipt>div{flex-direction:column;gap:2px}.vp-payment-receipt dd{text-align:left}}

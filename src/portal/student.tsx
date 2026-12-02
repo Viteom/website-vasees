@@ -949,7 +949,7 @@ export function StudentPayments() {
                 <td>{money(order.amount)}</td>
                 <td>
                   <Badge
-                    tone={order.status === "Simulado" ? "success" : "danger"}
+                    tone={order.status === "Rechazado" ? "danger" : "success"}
                   >
                     {order.status}
                   </Badge>

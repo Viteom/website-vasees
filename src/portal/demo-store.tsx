@@ -73,7 +73,8 @@ export type DemoOrder = {
   /** What was charged, e.g. "Plan mensual". Courses are included in the membership. */
   concept: string;
   amount: number;
-  status: "Simulado" | "Rechazado";
+  /** "Aprobado" is a payment confirmed by Wompi (sandbox or real); "Simulado" never reached a gateway. */
+  status: "Simulado" | "Aprobado" | "Rechazado";
   date: string;
 };
 export type MediaItem = {
@@ -112,6 +113,7 @@ export const portalPaths = [
   "/escuela/perfil",
   "/escuela/pagos",
   "/escuela/pago",
+  "/escuela/resultado-pago",
   "/escuela/membresia",
   "/escuela/encuentros",
   "/escuela/comunidad",

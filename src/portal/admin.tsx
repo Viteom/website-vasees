@@ -48,7 +48,7 @@ const normalized = (text: string) =>
 const uid = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 const statusTone = (status: string) =>
-  ["Publicado", "Activo", "Simulado"].includes(status)
+  ["Publicado", "Activo", "Simulado", "Aprobado"].includes(status)
     ? "success"
     : ["Archivado", "Suspendido", "Rechazado"].includes(status)
       ? "muted"

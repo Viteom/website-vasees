@@ -1,4 +1,5 @@
 import { LoginPage } from "../components/ui/sign-in-page";
+import { PaymentResult } from "./membership";
 import { useDemo } from "./demo-store";
 import { AccessPreview, Empty, PortalShell } from "./shared";
 import {
@@ -50,6 +51,8 @@ const accessPaths = [
 export function Portal({ path }: { path: string }) {
   const store = useDemo();
   const admin = path.startsWith("/admin");
+  // Wompi sends people back with a full page load, so the result page cannot depend on the in-memory session.
+  if (path === "/escuela/resultado-pago") return <PaymentResult />;
   if (accessPaths.includes(path) || !store.session)
     return <LoginPage key={path} path={path} />;
   if (admin && store.session.role !== "admin") return <AccessPreview />;

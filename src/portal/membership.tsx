@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import "./payment.css";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +10,7 @@ import {
   ShieldCheck,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { useDemo, money, type DemoOrder } from "./demo-store";
+import { useDemo, money, type DemoOrder, type DemoSession } from "./demo-store";
 import { SiteLink, navigate } from "../navigation";
 import { Badge, Modal, PageHeading } from "./shared";
 import {
@@ -23,6 +24,7 @@ import {
   plans,
   statusLabel,
   statusTone,
+  type Membership,
   type PlanId,
 } from "../content/membership";
 
@@ -30,13 +32,13 @@ const demoCard = "Tarjeta de prueba terminada en 4242";
 
 function useCharge() {
   const store = useDemo();
-  return (plan: PlanId, status: DemoOrder["status"]) => {
+  return (plan: PlanId, status: DemoOrder["status"], name?: string, id?: string) => {
     const info = planById(plan);
     store.setOrders((old) => [
       {
-        id: `DEMO-${Date.now().toString().slice(-6)}`,
+        id: id ?? `DEMO-${Date.now().toString().slice(-6)}`,
         userId: "student-demo",
-        name: store.session?.name ?? "Laura Gómez",
+        name: name ?? store.session?.name ?? "Laura Gómez",
         concept: info?.name ?? "Membresía",
         amount: info?.price ?? 0,
         status,
@@ -401,6 +403,7 @@ export function MembershipCheckout() {
   const [consent, setConsent] = useState(false);
   // Evaluated on entry: coming back here must not offer a second charge.
   const [activeOnEntry] = useState(() => hasAccess(store.membership));
+  const gateway = useGateway();
   async function pay(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!consent || state === "loading") return;
@@ -424,7 +427,11 @@ export function MembershipCheckout() {
       <PageHeading
         eyebrow="Un siguiente paso para aprender"
         title="Activa tu membresía."
-        description="Recorre una pasarela de pago de muestra. No se solicita una tarjeta real ni se realiza ningún cargo."
+        description={gateway?.enabled
+          ? gateway.sandbox
+            ? "Paga con Wompi en su entorno de pruebas. No se realiza ningún cobro real."
+            : "Paga de forma segura con Wompi, de Bancolombia."
+          : "Recorre una pasarela de pago de muestra. No se solicita una tarjeta real ni se realiza ningún cargo."}
       />
       {activeOnEntry ? (
         <div className="vp-payment-success">
@@ -466,7 +473,7 @@ export function MembershipCheckout() {
         </div>
       ) : (
         <div className="vp-checkout-layout">
-          <form className="vp-panel vp-panel-body vp-form" onSubmit={pay}>
+          {gateway?.enabled ? <WompiForm plan={plan} sandbox={Boolean(gateway.sandbox)} /> : <form className="vp-panel vp-panel-body vp-form" onSubmit={pay}>
             <div className="vp-checkout-title">
               <h2>Completa el recorrido.</h2>
               <Badge tone="pending">Pago de prueba</Badge>
@@ -558,10 +565,10 @@ export function MembershipCheckout() {
               {state === "loading" ? "Simulando operación…" : "Simular pago"}
               <ArrowRight size={18} />
             </button>
-          </form>
+          </form>}
           <aside className="vp-order-summary vp-plan-summary">
             <div>
-              <Badge>Membresía · Muestra</Badge>
+              <Badge>{gateway?.enabled && !gateway.sandbox ? "Membresía" : "Membresía · Muestra"}</Badge>
               <h2>{plan.name}</h2>
               <p>{plan.note}</p>
               <div className="vp-tab-bar" role="group" aria-label="Plan elegido">
@@ -580,18 +587,244 @@ export function MembershipCheckout() {
                 ))}
               </div>
               <div className="vp-order-total">
-                <span>Total de prueba</span>
+                <span>{gateway?.enabled && !gateway.sandbox ? "Total" : "Total de prueba"}</span>
                 <strong>{money(plan.price)}</strong>
               </div>
               <span className="vp-small-note">
-                Se renueva {plan.cadence}. Valores ilustrativos en pesos
-                colombianos. Sin cobro real.
+                {gateway?.enabled
+                  ? `Pago único por ${plan.months === 1 ? "un mes" : "doce meses"}. No se renueva solo: te avisaremos antes de que venza. Valores en pesos colombianos.`
+                  : `Se renueva ${plan.cadence}. Valores ilustrativos en pesos colombianos. Sin cobro real.`}
               </span>
             </div>
           </aside>
         </div>
       )}
     </>
+  );
+}
+
+type Gateway = { enabled: boolean; sandbox: boolean | null };
+
+/** Asks the server whether Wompi keys are set. Without an answer (offline copy, error) the demo stays simulated. */
+function useGateway() {
+  const [gateway, setGateway] = useState<Gateway | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/pagos/config")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value) => { if (active && value && typeof value.enabled === "boolean") setGateway(value); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return gateway;
+}
+
+/**
+ * The payment in progress, kept across the round trip to Wompi. The demo session and membership live in memory,
+ * and the return is a full page load, so both are restored from here.
+ */
+type PendingPayment = { reference: string; plan: PlanId; session: DemoSession | null; membership?: Membership };
+const pendingKey = "vasees-pago-wompi";
+function readPending(): PendingPayment | null {
+  try { return JSON.parse(sessionStorage.getItem(pendingKey) ?? "null"); } catch { return null; }
+}
+function savePending(value: PendingPayment) {
+  try { sessionStorage.setItem(pendingKey, JSON.stringify(value)); } catch { /* The result page still verifies the payment. */ }
+}
+function clearPending() {
+  try { sessionStorage.removeItem(pendingKey); } catch { /* Nothing to clear. */ }
+}
+
+function WompiForm({ plan, sandbox }: { plan: (typeof plans)[number]; sandbox: boolean }) {
+  const store = useDemo();
+  const [consent, setConsent] = useState(false);
+  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+  const [message, setMessage] = useState("");
+  async function start(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!consent || state === "loading") return;
+    setState("loading");
+    try {
+      const response = await fetch("/api/pagos/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan: plan.id, email: store.session?.email }),
+      });
+      const body = await response.json();
+      if (!response.ok || typeof body.url !== "string") throw new Error(body.error);
+      savePending({ reference: body.reference, plan: plan.id, session: store.session, membership: store.membership });
+      window.location.assign(body.url);
+    } catch (error) {
+      setMessage(error instanceof Error && error.message ? error.message : "No pudimos abrir la pasarela. Inténtalo de nuevo.");
+      setState("error");
+    }
+  }
+  return (
+    <form className="vp-panel vp-panel-body vp-form vp-wompi-form" onSubmit={start}>
+      <div className="vp-checkout-title">
+        <h2>Paga con Wompi.</h2>
+        {sandbox && <Badge tone="pending">Modo de pruebas</Badge>}
+      </div>
+      <p className="vp-wompi-text">
+        Te llevaremos a la página segura de Wompi, de Bancolombia. Allí eliges
+        tarjeta, PSE, Nequi o Botón Bancolombia. Vasees no ve ni guarda los
+        datos de tu tarjeta.
+      </p>
+      {sandbox && (
+        <p className="vp-small-note">
+          Estás en el entorno de pruebas de Wompi: usa sus tarjetas y cuentas
+          de prueba. No se realiza ningún cobro real.
+        </p>
+      )}
+      <label className="vp-checkbox">
+        <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} required />
+        Entiendo que es un pago único por {plan.months === 1 ? "un mes" : "doce meses"} y que no se renueva solo.
+      </label>
+      {state === "error" && (
+        <div className="vp-form-error" role="alert">
+          <WarningCircle size={20} />
+          {message}
+        </div>
+      )}
+      <button className="vp-btn vp-btn-primary" type="submit" disabled={!consent || state === "loading"}>
+        {state === "loading" ? "Abriendo Wompi…" : `Pagar ${money(plan.price)} con Wompi`}
+        <ArrowRight size={18} />
+      </button>
+    </form>
+  );
+}
+
+type PaymentSummary = {
+  id: string;
+  status: "APPROVED" | "PENDING" | "DECLINED" | "VOIDED" | "ERROR";
+  reference: string;
+  plan: PlanId;
+  amountInCents: number;
+  paymentMethod: string | null;
+  matches: boolean;
+  sandbox: boolean;
+};
+
+const resultViews: Record<string, { badge: string; tone: string; title: string; text: string }> = {
+  APPROVED: { badge: "Pago aprobado", tone: "success", title: "Tu membresía está activa.", text: "Wompi confirmó el pago. Ya puedes entrar a los cursos, los encuentros y la comunidad." },
+  PENDING: { badge: "Pago en proceso", tone: "pending", title: "Estamos esperando la confirmación.", text: "Algunos medios, como PSE, tardan unos minutos. Seguimos consultando a Wompi; también puedes volver a consultar en un momento." },
+  DECLINED: { badge: "Pago rechazado", tone: "danger", title: "El pago no se completó.", text: "El banco o Wompi rechazaron la operación y no se hizo ningún cobro. Puedes intentarlo de nuevo con otro medio." },
+  VOIDED: { badge: "Pago anulado", tone: "danger", title: "El pago fue anulado.", text: "La operación se anuló y no quedó ningún cobro. Puedes intentarlo de nuevo." },
+  ERROR: { badge: "Error en el pago", tone: "danger", title: "No se pudo completar el pago.", text: "Hubo un error al procesarlo y no se hizo ningún cobro. Inténtalo de nuevo." },
+  MISMATCH: { badge: "Revisión necesaria", tone: "danger", title: "Tenemos que revisar este pago.", text: "El valor recibido no coincide con el del plan, así que no activamos la membresía. Escríbenos con la referencia para resolverlo." },
+};
+const methodLabels: Record<string, string> = { CARD: "Tarjeta", PSE: "PSE", NEQUI: "Nequi", BANCOLOMBIA_TRANSFER: "Botón Bancolombia", BANCOLOMBIA_QR: "QR Bancolombia" };
+
+/** Wompi's return page. The status always comes from Wompi through the server, never from the URL. */
+export function PaymentResult() {
+  const store = useDemo();
+  const charge = useCharge();
+  const [result, setResult] = useState<{ kind: "loading" } | { kind: "done"; payment: PaymentSummary } | { kind: "error"; message: string }>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("id");
+    if (!id) {
+      setResult({ kind: "error", message: "No recibimos el identificador del pago." });
+      return;
+    }
+    let active = true;
+    let timer = 0;
+    let tries = 0;
+    async function check() {
+      try {
+        const response = await fetch(`/api/pagos/transaccion?id=${encodeURIComponent(id!)}`);
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error);
+        if (!active) return;
+        setResult({ kind: "done", payment: body });
+        if (body.status === "PENDING" && ++tries < 10) timer = window.setTimeout(check, 3000);
+      } catch (error) {
+        if (active) setResult({ kind: "error", message: error instanceof Error && error.message ? error.message : "No pudimos confirmar el pago con Wompi." });
+      }
+    }
+    void check();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [attempt]);
+
+  // Applies a final, verified result once to this demo session.
+  useEffect(() => {
+    if (result.kind !== "done" || result.payment.status === "PENDING") return;
+    const pending = readPending();
+    if (!pending || pending.reference !== result.payment.reference) return;
+    clearPending();
+    if (pending.session && !store.session) store.setSession(pending.session);
+    if (pending.membership) store.setMembership(pending.membership);
+    const approved = result.payment.status === "APPROVED" && result.payment.matches;
+    if (approved) store.setMembership(newPeriod(result.payment.plan));
+    charge(result.payment.plan, approved ? "Aprobado" : "Rechazado", pending.session?.name, result.payment.reference);
+  }, [result]);
+
+  const payment = result.kind === "done" ? result.payment : null;
+  const approved = payment?.status === "APPROVED" && payment.matches;
+  const view = payment ? resultViews[payment.status === "APPROVED" && !payment.matches ? "MISMATCH" : payment.status] ?? resultViews.ERROR : null;
+  function retry() {
+    setResult({ kind: "loading" });
+    setAttempt((value) => value + 1);
+  }
+  return (
+    <main className="vp-result-page" id="contenido">
+      <SiteLink href="/escuela" className="vp-result-logo">
+        <img src="/images/vasees-logo.png" alt="Vasees, volver a la Escuela" width="132" height="40" />
+      </SiteLink>
+      <section className="vp-payment-success vp-payment-result" aria-live="polite">
+        {result.kind === "loading" && (
+          <>
+            <ShieldCheck size={58} weight="light" />
+            <h1>Confirmando tu pago con Wompi…</h1>
+            <p>Esto tarda unos segundos.</p>
+          </>
+        )}
+        {result.kind === "error" && (
+          <>
+            <WarningCircle size={58} weight="light" />
+            <Badge tone="danger">Sin confirmar</Badge>
+            <h1>No pudimos confirmar el pago.</h1>
+            <p>{result.message} Si se descontó dinero, escríbenos con el comprobante que te envió Wompi.</p>
+            <button className="vp-btn vp-btn-primary" onClick={retry}>Consultar de nuevo<ArrowRight size={18} /></button>
+          </>
+        )}
+        {payment && view && (
+          <>
+            {approved ? <CheckCircle size={58} weight="light" /> : <WarningCircle size={58} weight="light" />}
+            <div className="vp-result-badges">
+              <Badge tone={view.tone}>{view.badge}</Badge>
+              {payment.sandbox && <Badge tone="pending">Pago de prueba</Badge>}
+            </div>
+            <h1>{view.title}</h1>
+            <p>{view.text}</p>
+            <dl className="vp-payment-receipt">
+              <div><dt>Plan</dt><dd>{planById(payment.plan)?.name}</dd></div>
+              <div><dt>Valor</dt><dd>{money(payment.amountInCents / 100)}</dd></div>
+              {payment.paymentMethod && <div><dt>Medio</dt><dd>{methodLabels[payment.paymentMethod] ?? payment.paymentMethod}</dd></div>}
+              <div><dt>Referencia</dt><dd>{payment.reference}</dd></div>
+            </dl>
+            {approved && (
+              <p className="vp-small-note">
+                Mientras la Escuela no tenga cuentas reales, la membresía queda activa solo en esta sesión del navegador.
+              </p>
+            )}
+            {approved ? (
+              <button className="vp-btn vp-btn-primary" onClick={() => navigate(store.session ? "/escuela/explorar" : "/escuela/ingresar")}>
+                {store.session ? "Explorar cursos" : "Ingresar a la Escuela"}
+                <ArrowRight size={18} />
+              </button>
+            ) : payment.status === "PENDING" ? (
+              <button className="vp-btn vp-btn-primary" onClick={retry}>Consultar de nuevo<ArrowRight size={18} /></button>
+            ) : (
+              <button className="vp-btn vp-btn-primary" onClick={() => navigate(store.session ? "/escuela/pago" : "/escuela/ingresar")}>
+                Intentar de nuevo
+                <ArrowRight size={18} />
+              </button>
+            )}
+          </>
+        )}
+      </section>
+    </main>
   );
 }
 
