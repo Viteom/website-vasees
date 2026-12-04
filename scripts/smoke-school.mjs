@@ -506,12 +506,12 @@ try {
   ok(
     calendarLinks.length === 4 &&
       calendarLinks[0].startsWith("https://calendar.google.com/") &&
-      calendarLinks[0].includes("dates=20261203T230000Z%2F20261204T003000Z") &&
+      calendarLinks[0].includes("dates=20271203T230000Z%2F20271204T003000Z") &&
       calendarLinks[1].startsWith("https://outlook.live.com/calendar/0/deeplink/compose") &&
-      calendarLinks[1].includes("startdt=2026-12-03T23%3A00%3A00.000Z") &&
+      calendarLinks[1].includes("startdt=2027-12-03T23%3A00%3A00.000Z") &&
       calendarLinks[2].startsWith("https://outlook.office.com/") &&
       calendarLinks[3].startsWith("https://calendar.yahoo.com/") &&
-      calendarLinks[3].includes("st=20261203T230000Z"),
+      calendarLinks[3].includes("st=20271203T230000Z"),
     "Calendar links carry the encuentro time in UTC for Google, Outlook, Microsoft 365 and Yahoo",
   );
   ok(
@@ -530,8 +530,8 @@ try {
   ok(
     download.suggestedFilename() === "conversacion-abierta-cuidar-sin-dejar-de-vivir.ics" &&
       ics.startsWith("BEGIN:VCALENDAR\r\n") &&
-      ics.includes("DTSTART:20261203T230000Z\r\n") &&
-      ics.includes("DTEND:20261204T003000Z\r\n") &&
+      ics.includes("DTSTART:20271203T230000Z\r\n") &&
+      ics.includes("DTEND:20271204T003000Z\r\n") &&
       ics.includes("SUMMARY:Conversación abierta: cuidar sin dejar de vivir") &&
       ics.split("\r\n").every((line) => Buffer.byteLength(line) <= 75),
     "The .ics file is a valid calendar event",
@@ -544,7 +544,7 @@ try {
   );
   await page.locator(".vp-tab-bar").getByRole("button", { name: "Calendario", exact: true }).click();
   ok(
-    (await page.locator("#vp-month-title").innerText()).toLowerCase().includes("diciembre de 2026") &&
+    (await page.locator("#vp-month-title").innerText()).toLowerCase().includes("diciembre de 2027") &&
       (await page.locator(".vp-month-grid .vp-month-event").count()) === 2 &&
       (await page.locator(".vp-month-grid .vp-month-event.mine").count()) === 1,
     "Monthly calendar shows the month's encuentros and the registration",
@@ -555,15 +555,15 @@ try {
   ]);
   const monthIcs = await readFile(await monthDownload.path(), "utf8");
   ok(
-    monthDownload.suggestedFilename() === "encuentros-vasees-2026-12.ics" &&
+    monthDownload.suggestedFilename() === "encuentros-vasees-2027-12.ics" &&
       monthIcs.split("BEGIN:VEVENT").length === 2 &&
-      monthIcs.includes("DTSTART:20261203T230000Z"),
+      monthIcs.includes("DTSTART:20271203T230000Z"),
     "Monthly .ics includes only the registered encuentros of the month",
   );
   await audit("Calendario mensual", 1440);
   await button("Mes siguiente").click();
   ok(
-    (await page.locator("#vp-month-title").innerText()).toLowerCase().includes("enero de 2027") &&
+    (await page.locator("#vp-month-title").innerText()).toLowerCase().includes("enero de 2028") &&
       (await button("Descargar mis encuentros del mes (.ics)").isDisabled()),
     "Months without registrations have nothing to download",
   );
@@ -861,7 +861,8 @@ try {
   );
   await link("Páginas y contenido").click();
   ok(
-    (await page.locator(".vp-page-card").count()) === 12,
+    // 12 site pages, the blog index and its 11 migrated articles.
+    (await page.locator(".vp-page-card").count()) === 24,
     `CMS covers all public pages, excluding access forms (${await page.locator(".vp-page-card").count()})`,
   );
   await page

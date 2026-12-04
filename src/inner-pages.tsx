@@ -6,6 +6,7 @@ import { legalPages, LEGAL_REVIEW_REQUIRED, type LegalPage } from './content/leg
 import { SiteLink, navigate } from './navigation';
 import { SchoolPage } from './school';
 import { ChispaPage } from './chispa';
+import { BlogIndex, BlogArticle, findPost } from './blog';
 
 const Arrow = () => <ArrowUpRight size={21} aria-hidden="true" />;
 
@@ -181,13 +182,15 @@ function Moved({ to }: { to: string }) {
 
 export function InnerPage({ path, onNewsletter }: { path: string; onNewsletter: () => void }) {
   const legal = legalPages.find(page => page.path === path);
+  const post = findPost(path);
   const pages: Record<string, () => ReactNode> = {
     '/soluciones': Solutions, '/ecosistema': Ecosystem, '/observatorio': Observatory,
     '/observatorio/vivir-mas': ResearchArticle, '/escuela': SchoolPage,
     '/ecosistema/kanna': Kanna, '/la-chispa': () => <ChispaPage onNewsletter={onNewsletter} />,
+    '/blog': BlogIndex,
   };
-  const Page = pages[path];
+  const Page = post ? () => <BlogArticle post={post} /> : pages[path];
   const content = legal ? <Legal page={legal} /> : movedRoutes[path] ? <Moved to={movedRoutes[path]} /> : Page ? <Page /> : <section className="not-found section-wrap"><p className="eyebrow">404 · Una nueva dirección</p><h1 tabIndex={-1}>Este camino<br />todavía no existe.</h1><p>Podemos volver al inicio y encontrar otra forma de seguir explorando.</p><SiteLink className="button button-dark" href="/">Volver a Vasees<ArrowRight size={18} /></SiteLink></section>;
-  const withHero = !legal && !movedRoutes[path] && Boolean(Page);
-  return <main id="contenido" className={`inner-page page-${legal ? 'legal' : path.split('/').filter(Boolean).join('-')}${withHero ? ' with-hero' : ''}`} key={path}>{content}</main>;
+  const withHero = !legal && !movedRoutes[path] && !post && path !== '/blog' && Boolean(Page);
+  return <main id="contenido" className={`inner-page page-${legal ? 'legal' : post ? 'blog-post' : path.split('/').filter(Boolean).join('-')}${withHero ? ' with-hero' : ''}`} key={path}>{content}</main>;
 }

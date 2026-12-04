@@ -5,6 +5,8 @@ export const site = {
   newsletterUrl: null as string | null,
   researchPdf: null as string | null,
   source: 'https://www.who.int/es/news-room/fact-sheets/detail/ageing-and-health',
+  // Public profiles of Vasees (taken from the previous vasees.co); used in the structured data.
+  social: ['https://www.instagram.com/vasees.estudio', 'https://www.linkedin.com/company/vasees/', 'https://www.facebook.com/people/Vasees-Make-You-Visible/61576381653385/'],
 };
 
 export const schoolName = 'Escuela de Familia y Longevidad';

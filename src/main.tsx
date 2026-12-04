@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { InnerPage } from './inner-pages';
 import { DemoProvider, isPortalPath, portalPaths, useDemo } from './portal/demo-store';
+import { portalDemo, siteOrigin } from './site-flags';
+import { PlatformSoon } from './school';
 import { Portal } from './portal';
 import { FlowerMotion } from './flower-motion';
 import { SiteLink, usePath } from './navigation';
@@ -22,6 +24,9 @@ import './portal/membership.css';
 import './brand-pages.css';
 import './chispa-podcast-hero.css';
 import './brief-v3.css';
+import './blog.css';
+import './consent.css';
+import { SiteFloaters } from './consent';
 
 export type ModalContent = { eyebrow: string; title: string; body: React.ReactNode; image?: string; subject?: string };
 const mail = (subject: string, body = '') => `mailto:${site.email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ''}`;
@@ -44,6 +49,7 @@ function SiteApp({ initialPath }: { initialPath?: string }) {
   const schoolDemo = useDemo();
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState<ModalContent | null>(null);
+  const [cookiePreferences, setCookiePreferences] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
 
@@ -68,6 +74,9 @@ function SiteApp({ initialPath }: { initialPath?: string }) {
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', meta.title);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', meta.description);
+    const url = `${siteOrigin}${route === '/' ? '/' : route}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
     setMenu(false); setModal(null);
   }, [route]);
 
@@ -87,7 +96,8 @@ function SiteApp({ initialPath }: { initialPath?: string }) {
   const openNewsletter = () => setModal(newsletterModal);
 
   // Unknown URLs under /escuela/ or /admin fall through to the public 404, matching the static 404 document.
-  if (isPortalPath(route) && portalPaths.includes(route)) return <Portal path={route} />;
+  const platformRoute = isPortalPath(route) && portalPaths.includes(route);
+  if (platformRoute && portalDemo) return <Portal path={route} />;
 
   const school = route === '/escuela';
   return <>
@@ -100,21 +110,23 @@ function SiteApp({ initialPath }: { initialPath?: string }) {
         </div>
         <button className="menu-toggle" aria-expanded={menu} aria-controls="mobile-navigation" aria-label={menu ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setMenu(!menu)}>{menu ? <X size={24} /> : <List size={24} />}</button>
       </nav>
-      <SiteLink className="header-cta" href={school ? schoolDemo.session ? '/escuela/inicio' : '/escuela/ingresar' : '/#contacto'} onClick={() => { if (school) schoolDemo.setAuthDestination('/escuela/inicio'); }}><span>{school ? schoolDemo.session ? 'Mi Escuela' : 'Ingresar' : 'Hablemos'}</span><span className="cta-icon"><IconArrow /></span></SiteLink>
+      <SiteLink className="header-cta" href={school && portalDemo ? schoolDemo.session ? '/escuela/inicio' : '/escuela/ingresar' : '/#contacto'} onClick={() => { if (school && portalDemo) schoolDemo.setAuthDestination('/escuela/inicio'); }}><span>{school && portalDemo ? schoolDemo.session ? 'Mi Escuela' : 'Ingresar' : 'Hablemos'}</span><span className="cta-icon"><IconArrow /></span></SiteLink>
       {menu && <nav id="mobile-navigation" className="mobile-menu" aria-label="Navegación móvil">{[...navItems, ['Hablemos', '/#contacto'] as const].map(([label, href]) => <SiteLink key={href} href={href} onClick={() => setMenu(false)} aria-current={isCurrent(route, href) ? 'page' : undefined}>{label}<IconArrow /></SiteLink>)}</nav>}
     </header>
 
-    {route === '/' ? <Home onNewsletter={openNewsletter} /> : <InnerPage path={route} onNewsletter={openNewsletter} />}
+    {route === '/' ? <Home onNewsletter={openNewsletter} /> : platformRoute ? <PlatformSoon /> : <InnerPage path={route} onNewsletter={openNewsletter} />}
 
     <footer className="footer">
       <div className="footer-top"><SiteLink className="footer-brand" href="/"><img src="/images/vasees-logo.png" alt="Vasees" width="170" height="58" /></SiteLink><p>Marcas, culturas organizacionales y tecnología<br />para una sociedad que vive más.</p><a href={mail('Hablemos de mi organización')}>{site.email}<IconArrow /></a></div>
       <div className="footer-links">
-        <nav aria-label="Secciones del sitio"><p>Vasees</p>{navItems.map(([label, href]) => <SiteLink key={href} href={href}>{label}</SiteLink>)}<SiteLink href="/#contacto">Contacto</SiteLink></nav>
-        <nav aria-label="Información legal"><p>Legal</p>{legalPages.map(page => <SiteLink key={page.path} href={page.path}>{page.short}</SiteLink>)}</nav>
+        <nav aria-label="Secciones del sitio"><p>Vasees</p>{navItems.map(([label, href]) => <SiteLink key={href} href={href}>{label}</SiteLink>)}<SiteLink href="/blog">Blog</SiteLink><SiteLink href="/#contacto">Contacto</SiteLink></nav>
+        <nav aria-label="Información legal"><p>Legal</p>{legalPages.map(page => <SiteLink key={page.path} href={page.path}>{page.short}</SiteLink>)}<button className="footer-cookie-button" onClick={() => setCookiePreferences(count => count + 1)}>Preferencias de cookies</button></nav>
       </div>
       <div className="footer-bottom"><span>© {new Date().getFullYear()} Vasees</span><span>Hecho para lo que viene.</span></div>
       <p className="preview-note">Vista de revisión. Los textos legales están pendientes de revisión jurídica y los formularios no almacenan datos.</p>
     </footer>
+
+    <SiteFloaters route={route} preferencesRequest={cookiePreferences} />
 
     <dialog ref={dialog} className="detail-dialog" aria-labelledby="dialog-title" onCancel={closeModal} onClick={event => { if (event.target === event.currentTarget) closeModal(); }}>
       <button className="dialog-close" aria-label="Cerrar ventana" onClick={closeModal}><X size={24} /></button>
