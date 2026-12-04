@@ -1,0 +1,30 @@
+/* Cookie notice, preferences and WhatsApp shortcut. */
+.cookie-banner{position:fixed;left:20px;bottom:20px;z-index:60;width:min(440px,calc(100vw - 40px));box-sizing:border-box;padding:24px 24px 20px;border-radius:24px;background:#fff;color:var(--ink);box-shadow:0 20px 60px #091f2c33;border:1px solid #11374a14}
+.cookie-banner h2{font-size:22px;line-height:1.2;letter-spacing:-.6px;margin-bottom:10px}
+.cookie-banner>p{font-size:15px;line-height:1.6;letter-spacing:-.1px;color:#3d5560}
+.cookie-banner>p a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.cookie-options{border:0;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.cookie-options label{display:flex;align-items:flex-start;gap:12px;font-size:15px;line-height:1.45;letter-spacing:0;cursor:pointer}
+.cookie-options input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--ink);flex:none}
+.cookie-options strong{display:block;font-weight:600}
+.cookie-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:18px}
+.cookie-actions .button{gap:12px;padding:12px 20px;min-height:46px;font-size:15px}
+.cookie-secondary{background:var(--paper);color:var(--ink)}
+.cookie-secondary:hover{background:var(--ivory)}
+.cookie-link{font-size:15px;font-weight:550;letter-spacing:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 6px;color:var(--ink)}
+.footer-cookie-button{font:inherit;font-size:16px;min-height:40px;display:flex;align-items:center;color:var(--ivory);text-align:left;padding:0;background:none;border:0;cursor:pointer}
+.footer-cookie-button:hover{text-decoration:underline;text-underline-offset:4px}
+
+.whatsapp-button{position:fixed;right:20px;bottom:20px;z-index:55;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:#25d366;color:#fff;box-shadow:0 12px 30px #091f2c40;transition:transform .2s ease}
+.whatsapp-button:hover{transform:scale(1.06)}
+.whatsapp-button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+@media(max-width:640px){
+  .cookie-banner{left:10px;right:10px;bottom:10px;width:auto;padding:20px 18px 16px;border-radius:20px}
+  .cookie-banner h2{font-size:20px}
+  .cookie-banner>p{font-size:14px}
+  /* While the notice is open the shortcut would cover it. */
+  .cookie-banner~.whatsapp-button{display:none}
+  .whatsapp-button{right:14px;bottom:14px;width:56px;height:56px}
+}
+@media(prefers-reduced-motion:reduce){.whatsapp-button{transition:none}.whatsapp-button:hover{transform:none}}

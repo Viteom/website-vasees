@@ -8,7 +8,7 @@ export type CalendarEvent = {
   end: string; // ISO 8601, UTC
 };
 
-/** 2026-12-03T23:00:00.000Z -> 20261203T230000Z */
+/** 2027-12-03T23:00:00.000Z -> 20271203T230000Z */
 export const compactUtc = (iso: string) =>
   new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 

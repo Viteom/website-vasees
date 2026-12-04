@@ -3,10 +3,25 @@ import { ArrowUpRight, ArrowRight, ArrowDown, BookOpen, MagnifyingGlass, X, Play
 import { schoolRoutes, schoolAudience, type SchoolCourse } from './content/school';
 import { schoolName } from './content/home';
 import { SiteLink, navigate } from './navigation';
+import { portalDemo } from './site-flags';
 import { useDemo, type ManagedCourse } from './portal/demo-store';
 import { hasAccess } from './content/membership';
 
 const Arrow = () => <ArrowUpRight size={21} aria-hidden="true" />;
+
+/** What platform URLs (/escuela/..., /admin) show in production while the platform is a demo. */
+export function PlatformSoon() {
+  return <main id="contenido" className="inner-page platform-soon">
+    <section className="not-found section-wrap">
+      <h1 tabIndex={-1}>La plataforma de la Escuela<br />abre pronto.</h1>
+      <p>Estamos preparando los primeros cursos. Mientras tanto, conoce la propuesta de la Escuela o escríbenos si quieres que te avisemos cuando abra.</p>
+      <div className="platform-soon-actions">
+        <SiteLink className="button button-dark" href="/escuela">Conocer la Escuela<ArrowRight size={18} /></SiteLink>
+        <SiteLink className="text-link" href="/?interes=explorar#contacto">Quiero que me avisen<Arrow /></SiteLink>
+      </div>
+    </section>
+  </main>;
+}
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 function CourseCard({ course, onOpen }: { course: SchoolCourse; onOpen: (course: SchoolCourse, trigger: HTMLButtonElement) => void }) {
@@ -85,7 +100,7 @@ export function SchoolPage() {
 
     <section className="school-faq school-wrap" id="escuela-preguntas" aria-labelledby="school-faq-heading"><div><h2 id="school-faq-heading">Preguntas frecuentes</h2></div><div>{[
       ['¿Qué se aprende?', 'Cinco rutas: tu propia longevidad, cuidado y autocuidado, familias y generaciones, tecnología y vida cotidiana, y propósito y nuevas oportunidades. Cada curso propone lecciones cortas y una reflexión para llevar a la práctica.'],
-      ['¿Cómo se estudia?', 'En línea y a tu ritmo, desde Mi Escuela. Por ahora puedes recorrer una versión de demostración con cursos de muestra.'],
+      ['¿Cómo se estudia?', portalDemo ? 'En línea y a tu ritmo, desde Mi Escuela. Por ahora puedes recorrer una versión de demostración con cursos de muestra.' : 'En línea y a tu ritmo, desde Mi Escuela. La plataforma abrirá con los primeros cursos; escríbenos si quieres que te avisemos.'],
       ['¿Qué incluye el acceso?', 'Lo definiremos con la oferta de lanzamiento y lo publicaremos aquí antes de abrir inscripciones. No mostramos beneficios que todavía no existen.'],
       ['¿Cómo se compra o se cancela?', 'Todavía no hay compras ni membresías habilitadas. Las condiciones de pago, renovación, cancelación y devoluciones se publicarán en los términos del servicio educativo, con revisión jurídica, antes del lanzamiento.'],
     ].map(([question, answer]) => <details key={question}><summary>{question}<Plus className="school-faq-plus" size={19} aria-hidden="true" /><Minus className="school-faq-minus" size={19} aria-hidden="true" /></summary><p>{answer}</p></details>)}</div></section>
@@ -94,7 +109,7 @@ export function SchoolPage() {
 
     <dialog className="school-course-dialog" ref={dialog} aria-labelledby="school-course-title" onCancel={closeCourse} onClick={event => { if (event.target === event.currentTarget) closeCourse(); }}>
       <button className="school-dialog-close" aria-label="Cerrar curso" onClick={closeCourse}><X size={23} /></button>
-      {course && <><div className="school-trailer-player">{course.trailer ? <video key={course.id} controls playsInline preload="none" poster={course.image} aria-label={`Avance visual de muestra: ${course.title}`} aria-describedby="school-trailer-description"><source src={course.trailer} type="video/mp4" />{course.trailerCaptions && <track kind="captions" src={course.trailerCaptions} srcLang="es" label="Español" />}Tu navegador no puede reproducir este avance. Puedes leer su contenido a continuación.</video> : <div className="school-trailer-pending"><img src={course.image} alt={course.imageAlt} /><span>Avance en preparación</span></div>}</div><div className="school-dialog-body"><p className="eyebrow">{course.category} · {schoolName}</p><h2 id="school-course-title">{course.title}</h2><p className="school-dialog-description">{course.description}</p><p className="school-trailer-description" id="school-trailer-description">{course.trailer ? 'Avance visual de demostración, sin audio. Presenta el tema y el recorrido del curso.' : 'Conoce el recorrido de este curso de muestra. Su tráiler se incorporará más adelante.'}</p><div className="school-public-preview"><div><h3>Una primera mirada.</h3><ol>{course.lessons.map((item, index) => <li key={`${index}-${item.title}`}><span>0{index + 1}</span>{item.title}</li>)}</ol></div><aside><span>{course.lessons.length} lecciones de muestra</span><strong>Incluido en la membresía</strong><p>Entra a Mi Escuela para acceder al aula con una membresía de muestra.</p><button className="button button-dark" onClick={startCourse}>{store.session ? hasAccess(store.membership) ? 'Entrar al aula' : 'Ver planes de membresía' : 'Ingresar para continuar'}<ArrowRight size={18} /></button><span className="school-dialog-note">Cuenta, membresía y pagos de demostración.</span></aside></div></div></>}
+      {course && <><div className="school-trailer-player">{course.trailer ? <video key={course.id} controls playsInline preload="none" poster={course.image} aria-label={`Avance visual de muestra: ${course.title}`} aria-describedby="school-trailer-description"><source src={course.trailer} type="video/mp4" />{course.trailerCaptions && <track kind="captions" src={course.trailerCaptions} srcLang="es" label="Español" />}Tu navegador no puede reproducir este avance. Puedes leer su contenido a continuación.</video> : <div className="school-trailer-pending"><img src={course.image} alt={course.imageAlt} /><span>Avance en preparación</span></div>}</div><div className="school-dialog-body"><p className="eyebrow">{course.category} · {schoolName}</p><h2 id="school-course-title">{course.title}</h2><p className="school-dialog-description">{course.description}</p><p className="school-trailer-description" id="school-trailer-description">{course.trailer ? 'Avance visual de demostración, sin audio. Presenta el tema y el recorrido del curso.' : 'Conoce el recorrido de este curso de muestra. Su tráiler se incorporará más adelante.'}</p><div className="school-public-preview"><div><h3>Una primera mirada.</h3><ol>{course.lessons.map((item, index) => <li key={`${index}-${item.title}`}><span>0{index + 1}</span>{item.title}</li>)}</ol></div><aside><span>{course.lessons.length} lecciones de muestra</span><strong>Incluido en la membresía</strong><p>Entra a Mi Escuela para acceder al aula con una membresía de muestra.</p>{portalDemo ? <button className="button button-dark" onClick={startCourse}>{store.session ? hasAccess(store.membership) ? 'Entrar al aula' : 'Ver planes de membresía' : 'Ingresar para continuar'}<ArrowRight size={18} /></button> : <SiteLink className="button button-dark" href="/?interes=explorar#contacto">Quiero saber cuándo abre<ArrowRight size={18} /></SiteLink>}<span className="school-dialog-note">{portalDemo ? 'Cuenta, membresía y pagos de demostración.' : 'Este curso abrirá con la plataforma de la Escuela.'}</span></aside></div></div></>}
 
     </dialog>
   </>;

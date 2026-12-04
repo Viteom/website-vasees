@@ -1,7 +1,35 @@
 {
+  "trailingSlash": false,
   "redirects": [
     { "source": "/studio", "destination": "/soluciones#marca", "permanent": true },
     { "source": "/consulting", "destination": "/soluciones#cultura", "permanent": true },
-    { "source": "/tech", "destination": "/soluciones#tech", "permanent": true }
+    { "source": "/tech", "destination": "/soluciones#tech", "permanent": true },
+
+    { "source": "/servicios", "destination": "/soluciones", "permanent": true },
+    { "source": "/metodologia", "destination": "/soluciones", "permanent": true },
+    { "source": "/experiencia", "destination": "/soluciones", "permanent": true },
+    { "source": "/experiencias", "destination": "/soluciones", "permanent": true },
+    { "source": "/experiencia/experiencias-fundacion-provida-longevidad-con-proposito", "destination": "/soluciones#marca", "permanent": true },
+    { "source": "/experiencia/intercargueros-andinos-del-camino-a-la-cultura", "destination": "/soluciones#cultura", "permanent": true },
+    { "source": "/experiencia/:slug*", "destination": "/soluciones", "permanent": true },
+    { "source": "/lachispa", "destination": "/la-chispa", "permanent": true },
+    { "source": "/formulario-proposito", "destination": "/?interes=explorar#contacto", "permanent": true },
+    { "source": "/politica-de-privacidad", "destination": "/privacidad", "permanent": true },
+    { "source": "/politica-de-tratamiento-de-datos-personales-habeas-data", "destination": "/privacidad", "permanent": true },
+    { "source": "/terminos-y-condiciones-de-uso", "destination": "/terminos", "permanent": true },
+    { "source": "/tag/:slug*", "destination": "/blog", "permanent": true },
+    { "source": "/category/:slug*", "destination": "/blog", "permanent": true },
+    { "source": "/author/:slug*", "destination": "/blog", "permanent": true },
+    { "source": "/feed", "destination": "/blog", "permanent": true },
+    { "source": "/comments/feed", "destination": "/blog", "permanent": true },
+    { "source": "/sitemap_index.xml", "destination": "/sitemap.xml", "permanent": true },
+    { "source": "/:kind(post|page|experiencia|post_tag|author)-sitemap.xml", "destination": "/sitemap.xml", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": ".*\\.vercel\\.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
   ]
 }

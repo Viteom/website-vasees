@@ -12,7 +12,8 @@
     "smoke:school": "node scripts/smoke-school.mjs",
     "smoke:flower": "node scripts/smoke-flower.mjs",
     "smoke:brands": "node scripts/smoke-brands.mjs",
-    "smoke:podcast": "node scripts/smoke-podcast.mjs"
+    "smoke:podcast": "node scripts/smoke-podcast.mjs",
+    "smoke:launch": "node scripts/smoke-launch.mjs"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
